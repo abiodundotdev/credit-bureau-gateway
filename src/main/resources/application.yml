@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: credit-bureau-gateway
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bureau
+    username: bureau
+    password: bureau
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: credit-bureau-gateway
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+
+bureau:
+  requests-topic: credit-check.requested
+  completed-topic: credit-check.completed
+  outbox-poll-ms: 1000
+  cache-ttl: 24h
+  call-timeout: 3s
+  id-hash-pepper: ${BUREAU_ID_HASH_PEPPER:local-dev-only}
+  endpoints:
+    - { name: bureau-a, base-url: "http://localhost:9101", scale-min: 300, scale-max: 850 }
+    - { name: bureau-b, base-url: "http://localhost:9102", scale-min: 0, scale-max: 999 }
+    - { name: bureau-c, base-url: "http://localhost:9103", scale-min: 1, scale-max: 100 }
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      bureau:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 2s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        ignore-exceptions:
+          - io.github.abiodundotdev.bureau.bureaus.HttpBureauClient$NoFileException
+  retry:
+    configs:
+      bureau:
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException

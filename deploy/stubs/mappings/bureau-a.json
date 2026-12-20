@@ -1,0 +1,18 @@
+{
+  "mappings": [
+    {
+      "request": { "method": "GET", "urlPattern": "/a/reports/00000000000" },
+      "response": { "status": 404 }
+    },
+    {
+      "priority": 10,
+      "request": { "method": "GET", "urlPattern": "/a/reports/[0-9]{11}" },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 150,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "score": 712, "openAccounts": 3, "totalOutstanding": 420000.00, "delinquenciesLast12m": 0 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+spring:
+  kafka:
+    listener:
+      auto-startup: false
+  datasource:
+    url: jdbc:h2:mem:bureau;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+bureau:
+  outbox-poll-ms: 3600000
+  endpoints: []
+  call-timeout: 2s
+resilience4j:
+  circuitbreaker:
+    configs:
+      bureau:
+        sliding-window-size: 4
+        minimum-number-of-calls: 4
+        wait-duration-in-open-state: 1h
+  retry:
+    configs:
+      bureau:
+        wait-duration: 10ms
+management:
+  tracing:
+    sampling:
+      probability: 0.0
+logging:
+  structured:
+    format:
+      console: ""
